@@ -124,11 +124,31 @@ Recuperar la contraseña del Admin
 
 El backend aplica solo las migraciones que falten en la base al arrancar (src/config/migraciones.js).
 
+Base de datos local con los datos de la nube
+
+Para trabajar en tu PC con una copia de la base publicada (productos, ventas, usuarios, turnos, auditoría), sin tocar la de Aiven:
+
+1. Tener MySQL instalado y encendido en tu PC (ver arriba). No hace falta crear la base: el script la crea.
+2. En backend/.env, DB_* tiene que apuntar a tu PC:
+   DB_HOST=localhost, DB_PORT=3306, DB_NAME=kiosco_db, DB_USER=root, DB_PASSWORD=<tu clave de MySQL> y DB_SSL vacío.
+3. En el mismo .env completar ORIGEN_DB_HOST, ORIGEN_DB_PORT, ORIGEN_DB_NAME, ORIGEN_DB_USER y ORIGEN_DB_PASSWORD con los datos de Aiven (los mismos DB_* del panel de Render) y ORIGEN_DB_SSL=true.
+4. Desde backend:
+powershell
+   npm run copiar-base
+
+Crea las 8 tablas y copia todas las filas; al final muestra cuántas filas copió de cada tabla. Para traer una copia nueva más adelante (borra la local y vuelve a copiar):
+powershell
+   npm run copiar-base -- --reemplazar
+
+5. npm run dev: el backend usa la base de tu PC. Se entra con los mismos usuarios y contraseñas que en la versión publicada.
+
+Por seguridad el script solo escribe en una base de localhost y nunca modifica la de la nube. Para ver las tablas, en MySQL Workbench conectate a localhost y abrí kiosco_db.
+
 Publicar en internet (Render + Vercel)
 
-La base ya está en Clever Cloud. El backend se publica en Render y el frontend en Vercel, los dos conectados a este repositorio de GitHub (cada push a main se vuelve a publicar solo).
+La base está en Aiven (MySQL, con DB_SSL=true). El backend se publica en Render y el frontend en Vercel, los dos conectados a este repositorio de GitHub (cada push a main se vuelve a publicar solo).
 
-1. Backend en Render: New > Blueprint > elegir este repositorio (usa render.yaml). Completar las variables: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD (las del .env), SMTP_* si se quiere enviar emails, y FRONTEND_URL (se completa en el paso 3). Al terminar, probar https://<tu-servicio>.onrender.com/api/health
+1. Backend en Render: New > Blueprint > elegir este repositorio (usa render.yaml). Completar las variables: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD y DB_SSL=true (los datos de Aiven), BREVO_API_KEY y SMTP_FROM para enviar emails, y FRONTEND_URL (se completa en el paso 3). Al terminar, probar https://<tu-servicio>.onrender.com/api/health
 2. Frontend en Vercel: Add New > Project > importar este repositorio, Root Directory = frontend (Vite se detecta solo). Agregar la variable VITE_API_URL = https://<tu-servicio>.onrender.com/api y publicar.
 3. Volver a Render y poner en FRONTEND_URL la dirección que dio Vercel (por ejemplo https://kiosquito.vercel.app), sin barra al final. Guardar: el backend se reinicia solo.
 
